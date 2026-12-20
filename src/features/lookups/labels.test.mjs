@@ -108,7 +108,8 @@ test('inventory queue keeps staff filters and employee support ownership distinc
 
 test('team lookup errors preserve queue rows and expose a retry state', async () => {
   const q = queue({ code: '08006' }, 'teams');
-  const result = await q.loadTicketQueue({ role: 'technician', organizationId: 'verified-org' }, {});
+  const viewer = { role: 'technician', organizationId: 'verified-org' };
+  const result = await q.loadTicketQueue(viewer, {});
   assert.equal(result.rows.length, 51);
   assert.equal(result.teamNamesError, true);
   assert.deepEqual(result.teams, []);
