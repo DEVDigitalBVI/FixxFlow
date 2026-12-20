@@ -1,6 +1,5 @@
-import { attachmentTypes } from '@/lib/uploads';
+import { attachmentSizeLimit, attachmentTypes } from '@/lib/uploads';
 
-export const chatAttachmentLimit = 10 * 1024 * 1024;
 export const chatAttachmentTypes = [
   ...attachmentTypes,
   'video/mp4',
@@ -17,7 +16,7 @@ export function validChatAttachment(file: { type: string; size: number }) {
   return (
     chatAttachmentTypes.some((type) => type === file.type) &&
     file.size > 0 &&
-    file.size <= chatAttachmentLimit
+    file.size <= attachmentSizeLimit
   );
 }
 export function chatMediaKind(type?: string): 'image' | 'video' | 'audio' | 'file' {

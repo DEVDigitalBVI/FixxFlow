@@ -4,6 +4,7 @@
 
 - [Design system](../DESIGN_SYSTEM.md) and [platform architecture](../PLATFORM_ARCHITECTURE.md).
 - Architecture: [durable ticket events](architecture/durable-ticket-events.md) and [code review and implementation history](architecture/code-review.md).
+- [Chat and ticket writes](architecture/chat-and-ticket-writes.md) covers message recovery, file registration and retry behavior.
 - Feature guides: [tickets and SLA](../README.md#ticket-categories), [knowledge base](features/knowledge-base.md), [search](features/search.md), [reporting](features/reporting.md), [notifications](features/notifications.md), [audit log](features/audit-log.md), [product analytics](features/product-analytics.md), [inventory](features/inventory.md), and [asset import](features/asset-import.md).
 - Automation: [rollout](automation/rollout.md), [administration and templates](automation/administration.md), [storage contracts](automation/storage.md), [worker](automation/worker.md), [temporal processing](automation/temporal.md), [dry runs](automation/dry-run.md), [portability](automation/portability.md), [operations](automation/operations.md), and [guardrails](automation/guardrails.md).
 

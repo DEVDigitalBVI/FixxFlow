@@ -11,6 +11,7 @@ import type { TicketPriority, TicketStatus } from '@/types/database';
 import { ticketPriorities, ticketStatuses } from './presentation';
 import { queueCursor } from './queue-cursor';
 import { normalizeQueueFilters } from './queue-filters';
+import { activeTicketStatuses } from './queue-status';
 import { normalizeTag } from './tags';
 
 export type TicketQueueFilters = {
@@ -32,7 +33,6 @@ export type TicketQueueFilters = {
   success?: string;
   error?: string;
 };
-const active: TicketStatus[] = ['new', 'open', 'in_progress', 'waiting_on_user', 'on_hold'];
 
 export async function loadTicketQueue(viewer: Viewer, filters: TicketQueueFilters) {
   const supabase = await createClient();
@@ -57,10 +57,12 @@ export async function loadTicketQueue(viewer: Viewer, filters: TicketQueueFilter
   if (viewer.role !== 'end_user') {
     if (filters.type === 'incident' || filters.type === 'support')
       query = query.eq('ticket_type', filters.type);
-    if (view === 'mine') query = query.eq('assigned_technician_id', viewer.id).in('status', active);
+    if (view === 'mine')
+      query = query.eq('assigned_technician_id', viewer.id).in('status', activeTicketStatuses);
     if (view === 'unassigned')
-      query = query.is('assigned_technician_id', null).in('status', active);
-    if (view === 'team') query = query.not('team_id', 'is', null).in('status', active);
+      query = query.is('assigned_technician_id', null).in('status', activeTicketStatuses);
+    if (view === 'team')
+      query = query.not('team_id', 'is', null).in('status', activeTicketStatuses);
     if (filters.team && isUuid(filters.team)) query = query.eq('team_id', filters.team);
     if (filters.hold === 'review')
       query = query
@@ -68,7 +70,7 @@ export async function loadTicketQueue(viewer: Viewer, filters: TicketQueueFilter
         .or(`hold_review_at.lte.${new Date().toISOString()},hold_review_at.is.null`);
     if (filters.sla === 'breached') query = query.lte('sla_next_due_at', new Date().toISOString());
     if (filters.overdue === '1')
-      query = query.lt('due_at', new Date().toISOString()).in('status', active);
+      query = query.lt('due_at', new Date().toISOString()).in('status', activeTicketStatuses);
   }
   if (filters.status && filters.status in ticketStatuses)
     query = query.eq('status', filters.status as TicketStatus);

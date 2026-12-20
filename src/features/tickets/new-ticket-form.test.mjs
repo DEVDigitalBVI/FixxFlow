@@ -4,9 +4,7 @@ import test from 'node:test';
 import { componentHarness } from '../../../tests/helpers/component-harness.mjs';
 import { load } from '../../../tests/helpers/load-module.mjs';
 
-const { createdTicketId, withUploadNote } = load('src/features/tickets/new-ticket-form.tsx', {
-  './attachment-upload': { uploadTicketAttachment: async () => 'saved' },
-});
+const { createdTicketId, withUploadNote } = load('src/features/tickets/new-ticket-form.tsx');
 
 test('initial files attach to the ticket named in the creation redirect', () => {
   assert.equal(createdTicketId('/app/tickets/abc-123?success=Request sent.'), 'abc-123');
@@ -47,7 +45,8 @@ test('creation shows file-by-file progress, continues after failures and opens t
       children: 'Form fields',
     },
     {
-      './attachment-upload': {
+      './ticket-uploads': {
+        ...load('src/features/tickets/ticket-uploads.ts'),
         uploadTicketAttachment: (args) => {
           calls.push(args);
           return new Promise((resolve, reject) => releases.push({ resolve, reject }));
@@ -73,8 +72,7 @@ test('creation shows file-by-file progress, continues after failures and opens t
     assert.equal(calls.length, 2);
     assert.equal(calls[0].ticketId, 'created');
     releases[1].resolve('unconfirmed');
-    await Promise.resolve();
-    await Promise.resolve();
+    await new Promise((resolve) => setImmediate(resolve));
     h.render();
     assert.equal(
       form().props.pendingMessage,

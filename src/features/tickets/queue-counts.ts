@@ -3,6 +3,8 @@ import 'server-only';
 import type { Viewer } from '@/lib/auth/viewer';
 import { createClient } from '@/lib/supabase/server';
 
+import { activeTicketStatuses } from './queue-status';
+
 export type QueueCounts = Record<'mine' | 'unassigned' | 'overdue' | 'chats', number | null>;
 export async function loadQueueCounts(
   viewer: Pick<Viewer, 'id' | 'organizationId' | 'role'>,
@@ -14,13 +16,12 @@ export async function loadQueueCounts(
     const { data, error } = await db.rpc('dashboard_queue_counts', { org: viewer.organizationId });
     if (!error && data?.length === 1) return data[0];
     // Keep independent results during rollout or a partial database outage.
-    const active = ['new', 'open', 'in_progress', 'waiting_on_user', 'on_hold'] as const;
     const tickets = () =>
       db
         .from('tickets')
         .select('id', { count: 'exact', head: true })
         .eq('organization_id', viewer.organizationId)
-        .in('status', [...active]);
+        .in('status', activeTicketStatuses);
     const results = await Promise.allSettled([
       tickets().eq('assigned_technician_id', viewer.id),
       tickets().is('assigned_technician_id', null),

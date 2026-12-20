@@ -1,3 +1,4 @@
+export const attachmentSizeLimit = 10 * 1024 * 1024;
 export const attachmentTypes = [
   'image/jpeg',
   'image/png',
@@ -12,7 +13,7 @@ export function validAttachment(file: { type: string; size: number }) {
   return (
     attachmentTypes.some((type) => type === file.type) &&
     file.size > 0 &&
-    file.size <= 10 * 1024 * 1024
+    file.size <= attachmentSizeLimit
   );
 }
 
@@ -55,4 +56,24 @@ export async function uploadAndRegister({
     /* Cleanup cannot block recovery in the form. */
   }
   return 'registration-failed';
+}
+
+export type UploadResult = Awaited<ReturnType<typeof uploadAndRegister>>;
+
+/** Chat and ticket storage policies expect organization/parent/uploader/object. */
+export function attachmentMetadata(
+  organizationId: string,
+  parentId: string,
+  userId: string,
+  file: File,
+) {
+  const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, '-');
+  return {
+    organization_id: organizationId,
+    uploaded_by: userId,
+    storage_path: `${organizationId}/${parentId}/${userId}/${crypto.randomUUID()}-${safeName}`,
+    file_name: file.name,
+    content_type: file.type,
+    size_bytes: file.size,
+  };
 }

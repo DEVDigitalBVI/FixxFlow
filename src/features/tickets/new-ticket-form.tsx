@@ -8,7 +8,7 @@ import { FormProgressContext } from '@/components/ui/form-progress';
 import type { ActionResult } from '@/lib/action-result';
 import { attachmentTypes, validAttachment } from '@/lib/uploads';
 
-import { uploadTicketAttachment } from './attachment-upload';
+import { uploadInitialAttachments, uploadTicketAttachment } from './ticket-uploads';
 
 export const MAX_INITIAL_FILES = 5;
 
@@ -66,33 +66,18 @@ export function NewTicketForm({
           beforeRedirect={async (redirectTo) => {
             const ticketId = createdTicketId(redirectTo);
             if (!ticketId || !files.length) return;
-            const results: Awaited<ReturnType<typeof uploadTicketAttachment>>[] = [];
-            let next = 0;
-            let completed = 0;
-            const worker = async () => {
-              while (next < files.length) {
-                const index = next++;
-                results[index] = await uploadTicketAttachment({
-                  organizationId,
-                  ticketId,
-                  userId,
-                  file: files[index],
-                }).catch(() => 'unconfirmed' as const);
-                completed++;
-                if (completed < files.length)
-                  setProgress(
-                    `Request created. Uploading attachments… ${completed} of ${files.length} processed.`,
-                  );
-              }
+            const reportProgress = (completed: number) => {
+              if (completed < files.length)
+                setProgress(
+                  `Request created. Uploading attachments… ${completed} of ${files.length} processed.`,
+                );
             };
-            setProgress(`Request created. Uploading attachments… 0 of ${files.length} processed.`);
-            await Promise.all([worker(), worker()]);
-            const failed: string[] = [];
-            const uncertain: string[] = [];
-            results.forEach((result, index) => {
-              if (result === 'unconfirmed') uncertain.push(files[index].name);
-              else if (result !== 'saved') failed.push(files[index].name);
-            });
+            reportProgress(0);
+            const { failed, uncertain } = await uploadInitialAttachments(
+              files,
+              (file) => uploadTicketAttachment({ organizationId, ticketId, userId, file }),
+              reportProgress,
+            );
             setProgress('Opening request…');
             return withUploadNote(redirectTo, failed, uncertain);
           }}

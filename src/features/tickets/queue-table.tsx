@@ -15,7 +15,8 @@ import { ticketPriorities, ticketStatuses } from '@/features/tickets/presentatio
 import { RelativeAge, SlaClock, SlaIndicator } from '@/features/tickets/sla-indicator';
 import { TicketStatusBadge } from '@/features/tickets/ticket-status-badge';
 
-import { active, sortOptions, type StaffQueueViewProps } from './queue-view-props';
+import { activeTicketStatuses } from './queue-status';
+import { sortOptions, type StaffQueueViewProps } from './queue-view-props';
 
 export function QueueTable({
   error,
@@ -175,7 +176,7 @@ export function QueueTable({
                       <SlaIndicator ticket={ticket} compact />
                       {ticket.due_at &&
                         Date.parse(ticket.due_at) < renderedAt &&
-                        active.includes(ticket.status) && (
+                        activeTicketStatuses.includes(ticket.status) && (
                           <span className="ticket-manual-overdue">Due date overdue</span>
                         )}
                     </td>

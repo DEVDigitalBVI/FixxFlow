@@ -2,7 +2,6 @@ import type { ReactNode } from 'react';
 
 import type { bulkUpdateTickets } from '@/app/app/tickets/actions';
 import type { Viewer } from '@/lib/auth/viewer';
-import type { TicketStatus } from '@/types/database';
 
 import type { loadTicketQueue, TicketQueueFilters } from './data';
 
@@ -33,7 +32,6 @@ export type StaffQueueViewProps = TicketQueueViewProps & {
   activeFilterCount: number;
   bulkUpdateTickets: typeof bulkUpdateTickets;
 };
-export const active: TicketStatus[] = ['new', 'open', 'in_progress', 'waiting_on_user', 'on_hold'];
 export const sortOptions = {
   updated: 'Recently updated',
   oldest: 'Oldest update',

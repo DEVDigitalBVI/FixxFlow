@@ -64,16 +64,6 @@ export function ChatRoom({
 }) {
   const [supabase] = useState(createClient);
   const [liveMessages, setLiveMessages] = useState<RoomMessage[]>([]);
-  const [outgoing, setOutgoing] = useState<RoomMessage | null>(null);
-  const [liveAttachments, setLiveAttachments] = useState<RoomAttachment[]>([]);
-  const { confirmed, attachments, timeline } = buildChatTimeline({
-    liveMessages,
-    initialMessages,
-    outgoing,
-    liveAttachments,
-    initialAttachments,
-  });
-  const latestMessageId = timeline.at(-1)?.key;
   const followLatest = useRef(true);
   const [readingHistory, setReadingHistory] = useState(false);
   const [drafts, setDrafts] = useState({ message: '', internal_note: '' });
@@ -99,26 +89,12 @@ export function ChatRoom({
     });
   }
 
-  const [sending, setSending] = useState(false);
-  const [uploading, setUploading] = useState(false);
-  const [uploadName, setUploadName] = useState('');
-  const [failedUpload, setFailedUpload] = useState<File | null>(null);
-  useUnsavedChanges(Boolean(drafts.message.trim() || drafts.internal_note.trim() || uploading));
   const [feedback, setFeedback] = useState('');
   const [connected, setConnected] = useState(false);
   const [online, setOnline] = useState(false);
   const [typing, setTyping] = useState(false);
-  const [seenMessageId, setSeenMessageId] = useState(latestMessageId);
-  const newMessages = timeline.length > 0 && latestMessageId !== seenMessageId;
   const refresh = useRouteRefresh(connected ? 60000 : 15000);
   const threadRef = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    const thread = threadRef.current;
-    if (thread && followLatest.current) {
-      thread.scrollTo({ top: thread.scrollHeight, behavior: 'instant' });
-    }
-  }, [latestMessageId, uploading]);
 
   const { stopTyping, announceTyping: broadcastTyping } = useChatChannel({
     supabase,
@@ -139,41 +115,48 @@ export function ChatRoom({
     broadcastTyping(value, kind);
   }
 
-  const sendMessage = useChatSend({
-    supabase,
+  const room = { supabase, organizationId, conversationId, viewerId };
+  function followLatestMessage() {
+    followLatest.current = true;
+    setReadingHistory(false);
+  }
+  const { sendMessage, sending, outgoing } = useChatSend({
+    room,
     draft,
     kind,
     open,
     isWorker,
-    organizationId,
-    conversationId,
-    viewerId,
-    followLatestRef: followLatest,
-    setReadingHistory,
-    setOutgoing,
+    followLatest: followLatestMessage,
     stopTyping,
-    setSending,
     setFeedback,
     setLiveMessages,
     setDrafts,
     refresh,
   });
-
-  const upload = useChatUpload({
-    supabase,
+  const { upload, uploading, uploadName, failedUpload, liveAttachments } = useChatUpload({
+    room,
     open,
     noteMode,
-    organizationId,
-    conversationId,
-    viewerId,
-    followLatestRef: followLatest,
-    setReadingHistory,
-    setUploading,
-    setUploadName,
-    setFailedUpload,
+    followLatest: followLatestMessage,
     setFeedback,
-    setLiveAttachments,
   });
+  useUnsavedChanges(Boolean(drafts.message.trim() || drafts.internal_note.trim() || uploading));
+  const { confirmed, attachments, timeline } = buildChatTimeline({
+    liveMessages,
+    initialMessages,
+    outgoing,
+    liveAttachments,
+    initialAttachments,
+  });
+  const latestMessageId = timeline.at(-1)?.key;
+  const [seenMessageId, setSeenMessageId] = useState(latestMessageId);
+  const newMessages = timeline.length > 0 && latestMessageId !== seenMessageId;
+  useEffect(() => {
+    const thread = threadRef.current;
+    if (thread && followLatest.current) {
+      thread.scrollTo({ top: thread.scrollHeight, behavior: 'instant' });
+    }
+  }, [latestMessageId, uploading]);
 
   return (
     <section className="chat-room" aria-label="Conversation">
