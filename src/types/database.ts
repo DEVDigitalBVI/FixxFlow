@@ -860,6 +860,10 @@ type RuntimeFunctions = {
       'finish_notification_email',
       'provider_message_id' | 'failure'
     >;
+    dashboard_queue_counts: {
+      Args: { org: string };
+      Returns: { mine: number; unassigned: number; overdue: number; chats: number }[];
+    };
     ticket_tag_suggestions: { Args: { org: string }; Returns: { tag: string }[] };
     reply_and_set_ticket_status: {
       Args: {

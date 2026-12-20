@@ -13,6 +13,10 @@ function queue(failure = null, failedTable = 'profiles') {
     team_id: `team-${n % 2}`,
   }));
   const db = {
+    rpc(name, args) {
+      calls.push([name, args]);
+      return { data: [{ tag: 'vpn' }], error: null };
+    },
     from(table) {
       calls.push([table]);
       const query = new Proxy(
@@ -114,4 +118,53 @@ test('team lookup errors preserve queue rows and expose a retry state', async ()
   assert.equal(result.teamNamesError, true);
   assert.deepEqual(result.teams, []);
   assert.equal(q.logged[0][0], 'ticket.references');
+});
+
+test('queue loads ranked staff suggestions and only embeds a tag filter when needed', async () => {
+  for (const role of ['technician', 'end_user']) {
+    for (const tag of [undefined, 'vpn']) {
+      const q = queue();
+      const data = await q.loadTicketQueue({ role, organizationId: 'org' }, { tag });
+      const staff = role === 'technician';
+      assert.deepEqual(data.tagOptions, staff ? ['vpn'] : []);
+      assert.equal(
+        q.calls.some((c) => c[0] === 'ticket_tag_suggestions' && c[1].org === 'org'),
+        staff,
+      );
+      const columns = q.calls.find((c) => c[0] === 'tickets' && c[1] === 'select')[2];
+      assert.equal(columns.includes('tag_match:ticket_tags()'), staff && !!tag);
+      assert.equal(
+        q.calls.some((c) => c[2] === 'tag_match.tag'),
+        staff && !!tag,
+      );
+    }
+  }
+});
+
+test('updated queue seeks by precise timestamp and UUID and falls back for invalid or unrelated cursors', async () => {
+  const viewer = { role: 'technician', organizationId: 'org' };
+  const time = '2026-12-01T00:00:00.123456+00:00';
+  const id = '30000000-0000-0000-0000-000000000401';
+  const after = `${time}|${id}`;
+  const q = queue();
+  const result = await q.loadTicketQueue(viewer, { page: '10', after });
+  assert.equal(result.after, after);
+  assert.ok(
+    q.calls.some(
+      (c) =>
+        c[1] === 'or' && c[2] === `updated_at.lt.${time},and(updated_at.eq.${time},id.gt.${id})`,
+    ),
+  );
+  assert.deepEqual(q.calls.find((c) => c[1] === 'range').slice(2), [0, 50]);
+  for (const filters of [
+    { after: after + ',extra' },
+    { after, sort: 'sla' },
+    { after: after.replace('12-01', '02-30') },
+    { after, hold: 'review' },
+  ]) {
+    const fallback = queue();
+    const data = await fallback.loadTicketQueue(viewer, { page: '10', ...filters });
+    assert.equal(data.after, undefined);
+    assert.deepEqual(fallback.calls.find((c) => c[1] === 'range').slice(2), [450, 500]);
+  }
 });

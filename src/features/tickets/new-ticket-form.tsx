@@ -66,19 +66,33 @@ export function NewTicketForm({
           beforeRedirect={async (redirectTo) => {
             const ticketId = createdTicketId(redirectTo);
             if (!ticketId || !files.length) return;
+            const results: Awaited<ReturnType<typeof uploadTicketAttachment>>[] = [];
+            let next = 0;
+            let completed = 0;
+            const worker = async () => {
+              while (next < files.length) {
+                const index = next++;
+                results[index] = await uploadTicketAttachment({
+                  organizationId,
+                  ticketId,
+                  userId,
+                  file: files[index],
+                }).catch(() => 'unconfirmed' as const);
+                completed++;
+                if (completed < files.length)
+                  setProgress(
+                    `Request created. Uploading attachments… ${completed} of ${files.length} processed.`,
+                  );
+              }
+            };
+            setProgress(`Request created. Uploading attachments… 0 of ${files.length} processed.`);
+            await Promise.all([worker(), worker()]);
             const failed: string[] = [];
             const uncertain: string[] = [];
-            for (const [index, file] of files.entries()) {
-              setProgress(`Request created. Uploading file ${index + 1} of ${files.length}…`);
-              const result = await uploadTicketAttachment({
-                organizationId,
-                ticketId,
-                userId,
-                file,
-              }).catch(() => 'unconfirmed' as const);
-              if (result === 'unconfirmed') uncertain.push(file.name);
-              else if (result !== 'saved') failed.push(file.name);
-            }
+            results.forEach((result, index) => {
+              if (result === 'unconfirmed') uncertain.push(files[index].name);
+              else if (result !== 'saved') failed.push(files[index].name);
+            });
             setProgress('Opening request…');
             return withUploadNote(redirectTo, failed, uncertain);
           }}

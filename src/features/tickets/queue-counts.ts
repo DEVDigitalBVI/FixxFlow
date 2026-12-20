@@ -10,8 +10,11 @@ export async function loadQueueCounts(
   const empty: QueueCounts = { mine: null, unassigned: null, overdue: null, chats: null };
   if (viewer.role === 'end_user') return empty;
   try {
-    const db = await createClient(),
-      active = ['new', 'open', 'in_progress', 'waiting_on_user', 'on_hold'] as const;
+    const db = await createClient();
+    const { data, error } = await db.rpc('dashboard_queue_counts', { org: viewer.organizationId });
+    if (!error && data?.length === 1) return data[0];
+    // Keep independent results during rollout or a partial database outage.
+    const active = ['new', 'open', 'in_progress', 'waiting_on_user', 'on_hold'] as const;
     const tickets = () =>
       db
         .from('tickets')

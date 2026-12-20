@@ -26,6 +26,8 @@ export default async function TicketsPage({
     const params = new URLSearchParams();
     for (const key of QUEUE_VIEW_KEYS) if (filters[key]) params.set(key, filters[key]);
     params.set('page', String(next));
+    const after = next === page ? data.after : next === page + 1 ? data.nextAfter : undefined;
+    if (after) params.set('after', after);
     return `/app/tickets?${params}`;
   };
   const returnTo = pageHref(page);

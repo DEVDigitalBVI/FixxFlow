@@ -12,6 +12,7 @@ test('queue counts use tenant-scoped exact counts, active work, assignment and S
   const { loadQueueCounts } = load('src/features/tickets/queue-counts.ts', {
     '@/lib/supabase/server': {
       createClient: async () => ({
+        rpc: async () => ({ data: null, error: { code: 'PGRST202' } }),
         from(table) {
           const id = index++,
             chain = [];
@@ -79,4 +80,23 @@ test('dashboard shortcuts distinguish zero, loading and unavailable with recover
   assert.match(loading, /aria-busy="true"/);
   assert.match(loading, /Loading…/);
   assert.doesNotMatch(loading, /Unavailable|Retry|>0</);
+});
+
+test('one dashboard request returns all four counts and employees make no request', async () => {
+  const calls = [];
+  const counts = { mine: 3, unassigned: 1, overdue: 0, chats: 5 };
+  const { loadQueueCounts } = load('src/features/tickets/queue-counts.ts', {
+    '@/lib/supabase/server': {
+      createClient: async () => ({
+        rpc: async (...args) => {
+          calls.push(args);
+          return { data: [counts], error: null };
+        },
+      }),
+    },
+  });
+  const viewer = { id: 'worker', organizationId: 'org', role: 'technician' };
+  assert.deepEqual(await loadQueueCounts(viewer), counts);
+  await loadQueueCounts({ ...viewer, role: 'end_user' });
+  assert.deepEqual(calls, [['dashboard_queue_counts', { org: 'org' }]]);
 });

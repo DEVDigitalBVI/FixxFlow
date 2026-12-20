@@ -9,12 +9,14 @@ import { createClient } from '@/lib/supabase/server';
 import type { TicketPriority, TicketStatus } from '@/types/database';
 
 import { ticketPriorities, ticketStatuses } from './presentation';
+import { queueCursor } from './queue-cursor';
 import { normalizeQueueFilters } from './queue-filters';
-import { normalizeTag, popularTags } from './tags';
+import { normalizeTag } from './tags';
 
 export type TicketQueueFilters = {
   ticket?: string;
   page?: string;
+  after?: string;
   kind?: string;
   type?: string;
   view?: string;
@@ -42,14 +44,13 @@ export async function loadTicketQueue(viewer: Viewer, filters: TicketQueueFilter
         search_text: search,
       })
     : supabase.from('tickets');
-  let query = source
-    .select(
-      // `tags` lists every tag for display; `tag_match` is a second embed used only to
-      // filter by a tag (with `not is null` it behaves like an inner join). Tag rows are
-      // staff-only under row-level security, so employees always get empty lists.
-      'id, ticket_number, request_kind, ticket_type, title, requester_id, assigned_technician_id, team_id, priority, status, due_at, created_at, updated_at, first_response_at, first_response_kind, resolved_at, closed_at, response_sla_due_at, resolution_sla_due_at, sla_next_due_at, sla_timezone, sla_schedule, resolution_sla_paused_at, resolution_sla_remaining_seconds, hold_reason, hold_review_at, tags:ticket_tags(tag), tag_match:ticket_tags(tag)',
-    )
-    .eq('organization_id', viewer.organizationId);
+  const tag = viewer.role === 'end_user' ? null : normalizeTag(filters.tag);
+  const columns =
+    'id, ticket_number, request_kind, ticket_type, title, requester_id, assigned_technician_id, team_id, priority, status, due_at, created_at, updated_at, first_response_at, first_response_kind, resolved_at, closed_at, response_sla_due_at, resolution_sla_due_at, sla_next_due_at, sla_timezone, sla_schedule, resolution_sla_paused_at, resolution_sla_remaining_seconds, hold_reason, hold_review_at, tags:ticket_tags(tag)';
+  // The empty embed filters by one tag without duplicating all visible tag values.
+  let query = (
+    tag ? source.select(`${columns}, tag_match:ticket_tags()`) : source.select(columns)
+  ).eq('organization_id', viewer.organizationId);
   if (viewer.role === 'end_user' && filters.kind !== 'inventory')
     query = query.eq('requester_id', viewer.id);
   if (filters.kind === 'inventory') query = query.eq('request_kind', 'inventory');
@@ -73,7 +74,6 @@ export async function loadTicketQueue(viewer: Viewer, filters: TicketQueueFilter
     query = query.eq('status', filters.status as TicketStatus);
   if (filters.priority && filters.priority in ticketPriorities)
     query = query.eq('priority', filters.priority as TicketPriority);
-  const tag = viewer.role === 'end_user' ? null : normalizeTag(filters.tag);
   const savedViews = Promise.resolve(
     viewer.role === 'end_user'
       ? { data: [] as { id: string; name: string; query: string }[], error: null }
@@ -85,15 +85,10 @@ export async function loadTicketQueue(viewer: Viewer, filters: TicketQueueFilter
           .order('name'),
   );
   // Started now so it runs alongside the queue query instead of after it.
-  const tagUsage = Promise.resolve(
+  const suggestions = Promise.resolve(
     viewer.role === 'end_user'
-      ? { data: [] as { tag: string }[] }
-      : supabase
-          .from('ticket_tags')
-          .select('tag')
-          .eq('organization_id', viewer.organizationId)
-          .order('created_at', { ascending: false })
-          .limit(500),
+      ? { data: [], error: null }
+      : supabase.rpc('ticket_tag_suggestions', { org: viewer.organizationId }),
   );
   if (tag) query = query.eq('tag_match.tag', tag).not('tag_match', 'is', null);
   if (sort === 'oldest') query = query.order('updated_at', { ascending: true });
@@ -104,7 +99,17 @@ export async function loadTicketQueue(viewer: Viewer, filters: TicketQueueFilter
   else if (sort === 'priority')
     query = query.order('priority', { ascending: false }).order('updated_at', { ascending: false });
   else query = query.order('updated_at', { ascending: false });
-  const { data: rows, error } = await query.order('id').range((page - 1) * 50, page * 50);
+  const seek = sort === 'updated' && !search && filters.hold !== 'review';
+  const cursor = seek && page > 1 ? queueCursor(filters.after) : null;
+  if (cursor) {
+    const { time, id } = cursor;
+    query = query
+      .lte('updated_at', time)
+      .or(`updated_at.lt.${time},and(updated_at.eq.${time},id.gt.${id})`);
+  }
+  const offset = cursor ? 0 : (page - 1) * 50;
+  const { data: rows, error } = await query.order('id').range(offset, offset + 50);
+  const last = rows?.[49];
   const visible = error ? [] : (rows ?? []).slice(0, 50);
   const teamIds = [...new Set(visible.flatMap((row) => (row.team_id ? [row.team_id] : [])))];
   const [profiles, teamResult] =
@@ -128,7 +133,9 @@ export async function loadTicketQueue(viewer: Viewer, filters: TicketQueueFilter
     reportServerError('ticket.references', teamResult.error);
   }
   const teams = teamResult.data ?? [];
-  const tagOptions = popularTags(((await tagUsage).data ?? []).map((row) => row.tag));
+  const tags = await suggestions;
+  if (tags.error) reportServerError('ticket.references', tags.error);
+  const tagOptions = (tags.data ?? []).map((row) => row.tag);
   const views = await savedViews;
   return {
     view,
@@ -136,6 +143,9 @@ export async function loadTicketQueue(viewer: Viewer, filters: TicketQueueFilter
     search,
     page,
     rows,
+    after: cursor ? filters.after : undefined,
+    nextAfter:
+      seek && last && rows && rows.length > 50 ? `${last.updated_at}|${last.id}` : undefined,
     error,
     profiles,
     teams,

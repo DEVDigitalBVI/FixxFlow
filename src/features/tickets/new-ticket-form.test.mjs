@@ -59,22 +59,30 @@ test('creation shows file-by-file progress, continues after failures and opens t
     h.find((n) => n.props.value?.setFiles).props.value.setFiles([
       { name: 'one.png' },
       { name: 'two.pdf' },
+      { name: 'three.pdf' },
     ]);
     h.render();
     const form = () => h.find((n) => typeof n.props.beforeRedirect === 'function');
     assert.equal(form().props.pendingMessage, null);
     const uploading = form().props.beforeRedirect('/app/tickets/created?success=Request sent.');
     h.render();
-    assert.equal(form().props.pendingMessage, 'Request created. Uploading file 1 of 2…');
-    assert.equal(calls.length, 1);
+    assert.equal(
+      form().props.pendingMessage,
+      'Request created. Uploading attachments… 0 of 3 processed.',
+    );
+    assert.equal(calls.length, 2);
     assert.equal(calls[0].ticketId, 'created');
-    releases[0].reject(new Error('Connection interrupted'));
+    releases[1].resolve('unconfirmed');
     await Promise.resolve();
     await Promise.resolve();
     h.render();
-    assert.equal(form().props.pendingMessage, 'Request created. Uploading file 2 of 2…');
-    assert.equal(calls.length, 2);
-    releases[1].resolve('unconfirmed');
+    assert.equal(
+      form().props.pendingMessage,
+      'Request created. Uploading attachments… 1 of 3 processed.',
+    );
+    assert.equal(calls.length, 3);
+    releases[2].resolve('saved');
+    releases[0].reject(new Error('Connection interrupted'));
     const target = await uploading;
     h.render();
     assert.equal(form().props.pendingMessage, 'Opening request…');
@@ -82,7 +90,7 @@ test('creation shows file-by-file progress, continues after failures and opens t
       new URL(target, 'https://x').searchParams.get('success'),
       /Check the attachment list before retrying these files: one\.png, two\.pdf/,
     );
-    assert.equal(h.find((n) => n.props.value?.files).props.value.files.length, 2);
+    assert.equal(h.find((n) => n.props.value?.files).props.value.files.length, 3);
   } finally {
     h.close();
   }
