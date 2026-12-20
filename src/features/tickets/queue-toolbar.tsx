@@ -135,7 +135,7 @@ export function QueueToolbar({
                 ))}
               </NativeSelect>
             </label>
-            <label>
+            <label className="queue-check">
               <Checkbox name="hold" value="review" defaultChecked={filters.hold === 'review'} />{' '}
               Hold follow-up overdue
             </label>

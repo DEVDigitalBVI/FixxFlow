@@ -25,8 +25,10 @@ export async function GET(request: Request) {
     const database = createAdminClient();
     const result = await database
       .from('organizations')
-      .select('id', { head: true, count: 'exact' })
+      .select('id', { head: true })
       .limit(1)
+      // The monitor repeats probes. Avoid multiplying traffic during an outage.
+      .retry(false)
       .abortSignal(AbortSignal.timeout(5000));
     if (result.error) throw result.error;
     return Response.json(

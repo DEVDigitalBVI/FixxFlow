@@ -19,6 +19,7 @@ jobs:
       REQUIRE_READINESS: 'true'
       SMOKE_READINESS_TOKEN: ${{ secrets.HEALTH_CHECK_SECRET }}
       SMOKE_TIMEOUT_MS: '10000'
+      SMOKE_EVIDENCE_PATH: smoke-evidence.json
     steps:
       - uses: actions/checkout@v7
         with:
@@ -53,6 +54,14 @@ jobs:
           if [ -n "$issue" ]; then
             gh issue comment "$issue" --repo "$GITHUB_REPOSITORY" --body "Production health verification passed at $(date -u +'%Y-%m-%dT%H:%M:%SZ'). A human owner must review the failed and recovery runs before closing this incident."
           fi
+      - name: Retain diagnostic evidence for failed probes
+        if: always() && steps.smoke.outcome == 'failure'
+        uses: actions/upload-artifact@v6
+        with:
+          name: health-failure-${{ github.run_id }}-${{ github.run_attempt }}
+          path: smoke-evidence.json
+          if-no-files-found: warn
+          retention-days: 14
       - name: Fail unhealthy run
         if: steps.smoke.outcome == 'failure'
         run: exit 1

@@ -65,6 +65,10 @@ test('readiness verifies database access without returning records', async () =>
       calls.push(['limit', value]);
       return this;
     },
+    retry(enabled) {
+      assert.equal(enabled, false);
+      return this;
+    },
     async abortSignal(signal) {
       calls.push(['signal', signal instanceof AbortSignal]);
       return { error: null };
@@ -97,7 +101,7 @@ test('readiness verifies database access without returning records', async () =>
     });
     assert.deepEqual(calls.slice(0, 3), [
       ['from', 'organizations'],
-      ['select', 'id', { head: true, count: 'exact' }],
+      ['select', 'id', { head: true }],
       ['limit', 1],
     ]);
   } finally {
@@ -117,6 +121,10 @@ test('readiness failures are correlated without exposing provider details', asyn
       return this;
     },
     limit() {
+      return this;
+    },
+    retry(enabled) {
+      assert.equal(enabled, false);
       return this;
     },
     async abortSignal() {
@@ -156,6 +164,10 @@ test('readiness keeps CRON_SECRET as a rollout fallback', async () => {
       return this;
     },
     limit() {
+      return this;
+    },
+    retry(enabled) {
+      assert.equal(enabled, false);
       return this;
     },
     async abortSignal() {

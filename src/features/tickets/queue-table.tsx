@@ -3,10 +3,11 @@ import Link from 'next/link';
 import { NavigationIcon } from '@/components/navigation/navigation-icon';
 import { Alert } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
-import { Button, buttonVariants } from '@/components/ui/button';
+import { buttonVariants } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { EmptyState } from '@/components/ui/empty-state';
 import { NativeSelect } from '@/components/ui/input';
+import { SubmitButton } from '@/components/ui/submit-button';
 import { Table, TableRegion } from '@/components/ui/table';
 import { LookupSelect } from '@/features/lookups/lookup-select';
 import { BulkActions } from '@/features/tickets/bulk-actions';
@@ -46,7 +47,11 @@ export function QueueTable({
     </div>
   ) : (
     <SlaClock initialNow={renderedAt}>
-      <form id="bulk-ticket-form" action={bulkUpdateTickets}>
+      <form
+        key={JSON.stringify([pageHref(page), tickets?.map((ticket) => ticket.id)])}
+        id="bulk-ticket-form"
+        action={bulkUpdateTickets}
+      >
         {!!tickets?.length && (
           <div className="ticket-queue-list-heading">
             <div className="queue-selection-control">
@@ -74,9 +79,15 @@ export function QueueTable({
                 ))}
               </NativeSelect>
             </label>
-            <Button variant="secondary" size="small" type="submit" name="intent" value="status">
+            <SubmitButton
+              variant="secondary"
+              size="small"
+              pendingLabel="Updating…"
+              name="intent"
+              value="status"
+            >
               Change status
-            </Button>
+            </SubmitButton>
             <label>
               Priority
               <NativeSelect name="priority" defaultValue="">
@@ -88,18 +99,30 @@ export function QueueTable({
                 ))}
               </NativeSelect>
             </label>
-            <Button variant="secondary" size="small" type="submit" name="intent" value="priority">
+            <SubmitButton
+              variant="secondary"
+              size="small"
+              pendingLabel="Updating…"
+              name="intent"
+              value="priority"
+            >
               Change priority
-            </Button>
+            </SubmitButton>
             <LookupSelect
               resource="technicians"
               name="assignee"
               label="Technician"
               emptyLabel="Unassigned"
             />
-            <Button variant="secondary" size="small" type="submit" name="intent" value="assignee">
+            <SubmitButton
+              variant="secondary"
+              size="small"
+              pendingLabel="Updating…"
+              name="intent"
+              value="assignee"
+            >
               Assign
-            </Button>
+            </SubmitButton>
           </div>
         </BulkActions>
         {tickets?.length ? (
@@ -122,12 +145,14 @@ export function QueueTable({
                 {tickets.map((ticket) => (
                   <tr key={ticket.id}>
                     <td data-label="Select">
-                      <Checkbox
-                        className="queue-row-check"
-                        name="ticketIds"
-                        value={ticket.id}
-                        aria-label={`Select ticket ${ticket.ticket_number}`}
-                      />
+                      <label className="queue-select-target">
+                        <Checkbox
+                          className="queue-row-check"
+                          name="ticketIds"
+                          value={ticket.id}
+                          aria-label={`Select ticket ${ticket.ticket_number}`}
+                        />
+                      </label>
                     </td>
                     <td data-label="Ticket">
                       <Link
@@ -182,6 +207,9 @@ export function QueueTable({
                     </td>
                     <td data-label="Updated" className="muted">
                       <RelativeAge value={ticket.updated_at} />
+                      <a href="#bulk-ticket-form-actions" className="queue-jump-actions">
+                        Bulk actions
+                      </a>
                     </td>
                   </tr>
                 ))}

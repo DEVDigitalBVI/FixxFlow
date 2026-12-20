@@ -31,6 +31,8 @@ jobs:
       - run: npm run typecheck
       - name: Run application and organization-isolation tests
         run: npm test
+      - name: Exercise local health failures and snapshot recovery
+        run: npm run test:health-load && npm run test:recovery
       - run: npm run build
       - run: npm run test:build
   database:

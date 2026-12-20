@@ -18,6 +18,7 @@ export function BulkSelectAll({ formId }: { formId: string }) {
         selectAll.current.indeterminate = selected > 0 && selected < rows.length;
       }
     };
+    refresh();
     form?.addEventListener('change', refresh);
     return () => form?.removeEventListener('change', refresh);
   }, [formId]);

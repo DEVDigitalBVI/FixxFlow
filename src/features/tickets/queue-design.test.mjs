@@ -99,3 +99,13 @@ test('saved views sit with ownership navigation outside the GET search form', as
   assert.match(toolbar, /Search tickets/);
   assert.match(toolbar, /Filters and sort/);
 });
+
+test('each ticket has a selection target and a shortcut to the focusable bulk panel', async () => {
+  const html = await renderTicketQueue();
+  assert.equal((html.match(/class="queue-select-target"/g) ?? []).length, 6);
+  assert.equal((html.match(/href="#bulk-ticket-form-actions"/g) ?? []).length, 6);
+  assert.match(
+    html,
+    /<section(?=[^>]*id="bulk-ticket-form-actions")(?=[^>]*tabindex="-1")(?=[^>]*hidden)/,
+  );
+});

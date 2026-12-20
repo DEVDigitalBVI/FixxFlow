@@ -556,6 +556,39 @@
     height: 24px;
     accent-color: var(--color-accent);
   }
+  :where(.scope) :global(.queue-select-target) {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 44px;
+    height: 44px;
+    margin: -10px;
+    cursor: pointer;
+  }
+  :where(.scope) :global(.ticket-table .queue-jump-actions) {
+    display: none;
+  }
+  :where(.scope) :global(.ticket-table tr:has(.queue-row-check:checked) .queue-jump-actions) {
+    display: flex;
+    align-items: center;
+    min-height: 44px;
+    color: var(--color-focus);
+    text-decoration: underline;
+    white-space: normal;
+  }
+  :where(.scope) :global(.bulk-selection:focus) {
+    outline: 2px solid var(--color-focus);
+    outline-offset: -2px;
+    scroll-margin-top: var(--space-section);
+  }
+  @media (max-width: 767px) {
+    :where(.scope) :global(.ticket-queue-panel .ticket-table td[data-label='Updated']) {
+      flex-wrap: wrap;
+    }
+    :where(.scope) :global(.ticket-table .queue-jump-actions) {
+      flex-basis: 100%;
+    }
+  }
   :where(.scope) :global(.ticket-suggestions) {
     border-top: 1px solid var(--color-border);
     padding-top: 16px;
@@ -1077,6 +1110,23 @@
   @media (max-width: 767px) {
     :where(.scope) :global(.ticket-queue-feedback) {
       padding: var(--space-group);
+    }
+  }
+  @media (max-width: 400px) {
+    :where(.scope) :global(.ticket-queue-panel .ticket-table tbody tr) {
+      grid-template-columns: 24px minmax(0, 1fr);
+      grid-template-areas:
+        'check ticket'
+        '. status'
+        '. priority'
+        '. assigned'
+        '. sla'
+        '. updated';
+    }
+    :where(.scope) :global(.ticket-queue-panel .ticket-table tbody tr td) {
+      min-width: 0;
+      flex-wrap: wrap;
+      overflow-wrap: anywhere;
     }
   }
   :where(.scope) :global(.ticket-create-form) {

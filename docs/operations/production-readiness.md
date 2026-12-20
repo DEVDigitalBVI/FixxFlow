@@ -6,6 +6,8 @@ Feature-specific runbooks may add stricter requirements but cannot weaken these.
 
 ## Current status
 
+See the [local health and recovery drills](../recovery-drills/2026-12-20-phase-5.md) for test commands, measured results and failure evidence.
+
 Repository controls are implemented. FixxFlow intentionally uses a production-only
 hosted environment; the product owner accepted the lack of a persistent staging
 environment on 2026-10-16. A production release is not certified until the remaining

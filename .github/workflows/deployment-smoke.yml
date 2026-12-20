@@ -46,7 +46,9 @@ jobs:
       - run: npm audit --omit=dev --audit-level=high
       - run: npm run release:manifest -- --output release-manifest.json --require-clean
       - run: npm run test:smoke
+        id: smoke
       - uses: actions/upload-artifact@v6
+        if: always() && steps.smoke.outcome != 'skipped'
         with:
           name: deployment-evidence-production-${{ github.run_id }}
           path: |

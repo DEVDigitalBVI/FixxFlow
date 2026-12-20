@@ -15,7 +15,13 @@ export function BulkActions({ formId, children }: { formId: string; children: Re
     return () => form?.removeEventListener('change', refresh);
   }, [formId]);
   return (
-    <section className="bulk-selection" hidden={!count} aria-label="Selected ticket actions">
+    <section
+      id={`${formId}-actions`}
+      tabIndex={-1}
+      className="bulk-selection"
+      hidden={!count}
+      aria-label="Selected ticket actions"
+    >
       <div className="bulk-selection-summary">
         <strong role="status">
           {count} {count === 1 ? 'ticket' : 'tickets'} selected
