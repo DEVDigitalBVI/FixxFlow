@@ -4,16 +4,31 @@ import { pathToFileURL } from 'node:url';
 export function missingMigrations(files, applied) {
   if (!Array.isArray(applied) || applied.some((row) => typeof row?.version !== 'string'))
     throw new Error('Invalid migration history response');
-  return files.filter((file) => {
+  const versions = new Set(applied.map((row) => row.version));
+  const localVersions = new Set();
+  const localNames = new Map();
+  const migrations = files.map((file) => {
     const [, version, name] = /^(\d+)_(.+)\.sql$/.exec(file) ?? [];
     if (!version) throw new Error(`Invalid migration filename: ${file}`);
-    // The connector assigns its own version when applying an existing migration.
-    // Accept a unique matching name; never rely on the newest timestamp alone.
-    return (
-      !applied.some((row) => row.version === version) &&
-      applied.filter((row) => row.name === name).length !== 1
-    );
+    if (localVersions.has(version)) throw new Error(`Duplicate migration version: ${version}`);
+    localVersions.add(version);
+    localNames.set(name, (localNames.get(name) ?? 0) + 1);
+    return { file, version, name };
   });
+
+  // Reserve exact versions first. Connector names must be unique on both sides.
+  const byName = new Map();
+  for (const row of applied) {
+    if (byName.has(row.name)) byName.set(row.name, null);
+    else byName.set(row.name, row.version);
+  }
+  return migrations
+    .filter(({ version, name }) => {
+      if (versions.has(version)) return false;
+      const fallback = byName.get(name);
+      return !fallback || localNames.get(name) !== 1 || localVersions.has(fallback);
+    })
+    .map(({ file }) => file);
 }
 
 export async function checkProductionMigrations(env = process.env, request = fetch) {

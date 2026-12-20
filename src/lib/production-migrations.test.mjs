@@ -40,3 +40,16 @@ test('production gate fails closed for missing credentials, API errors and missi
     throw new Error('Preview must not query production');
   });
 });
+
+test('a migration history row cannot satisfy two local files', () => {
+  const history = [{ version: '100', name: 'second' }];
+  for (const files of [
+    ['100_first.sql', '200_second.sql'],
+    ['200_second.sql', '100_first.sql'],
+  ]) {
+    assert.deepEqual(missingMigrations(files, history), ['200_second.sql']);
+  }
+  const repeated = ['1_second.sql', '2_second.sql'];
+  assert.deepEqual(missingMigrations(repeated, history), repeated);
+  assert.throws(() => missingMigrations(['1_a.sql', '1_b.sql'], []), /Duplicate/);
+});

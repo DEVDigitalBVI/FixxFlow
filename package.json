@@ -16,6 +16,7 @@
     "test": "node --test \"src/**/*.test.mjs\"",
     "test:build": "node scripts/verify-proxy-build.mjs && node scripts/verify-paint-build.mjs",
     "test:database": "node scripts/test-database.mjs",
+    "test:database:local": "node scripts/test-database-local.mjs",
     "test:smoke": "node scripts/smoke-deployment.mjs",
     "release:manifest": "node scripts/release-manifest.mjs",
     "brand:sync": "node scripts/sync-brand-assets.mjs",

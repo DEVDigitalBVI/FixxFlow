@@ -26,6 +26,19 @@ to 2.122.0 pending a separate migration of database target flags and configurati
 3. Install the locked packages with `npm ci`.
 4. Start the app with `npm run dev`.
 
+## Local database tests
+
+On macOS or Linux, start Docker and run `npm ci` with Node 26. Confirm that
+`docker info` succeeds and the default Supabase ports are free. Run
+`npm run test:database:local` from the repository root. The first run downloads
+the required images. No production credentials or linked project are needed.
+
+The command copies the Supabase files into a temporary directory with a unique
+project ID, starts the local stack, runs the existing database lint, pgTAP,
+regression and concurrency checks, then stops the test stack without a backup.
+It leaves the development project alone. Use `npm run test:database` directly
+only against an existing disposable local stack because it loads test fixtures.
+
 ## People deletion
 
 Workspace invitations use migration `20261104151250_invitation_acceptance_window.sql` and a separate 72-hour, single-use FixxFlow link. Invitation emails now use the existing Resend configuration (`RESEND_API_KEY`, `NOTIFICATIONS_FROM_EMAIL`, `NEXT_PUBLIC_SITE_URL`, `SUPABASE_SECRET_KEY`); account registration completes before any email is sent. Pending People entries expose Send new invitation, which preserves idempotent retries and replaces previous links after the provider accepts the new email. Acceptance requires an explicit POST, checks active workspace membership and the stored token hash, and generates a fresh Supabase invitation token only then. Confirmed accounts cannot reuse invitations as password recovery. Normal email recovery and confirmation expiry stays at 24 hours (`auth.email.otp_expiry = 86400`).

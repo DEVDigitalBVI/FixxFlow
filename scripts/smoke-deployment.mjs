@@ -15,8 +15,11 @@ assert.ok(
 );
 
 const readinessToken = argument('token') ?? process.env.SMOKE_READINESS_TOKEN;
+const expectedRelease = process.env.EXPECTED_RELEASE_SHA?.trim().slice(0, 12);
 const requireReadiness =
-  process.env.REQUIRE_READINESS === 'true' || process.argv.includes('--require-ready');
+  Boolean(expectedRelease) ||
+  process.env.REQUIRE_READINESS === 'true' ||
+  process.argv.includes('--require-ready');
 if (requireReadiness) assert.ok(readinessToken, 'A readiness token is required');
 const bypass = process.env.VERCEL_AUTOMATION_BYPASS_SECRET;
 const timeout = Number(process.env.SMOKE_TIMEOUT_MS ?? 10000);
@@ -52,7 +55,6 @@ if (readinessToken) {
   const payload = await ready.json();
   assert.equal(payload.status, 'ready');
   assert.deepEqual(payload.checks, { configuration: 'ok', database: 'ok' });
-  const expectedRelease = process.env.EXPECTED_RELEASE_SHA?.slice(0, 12);
   if (expectedRelease)
     assert.equal(
       payload.release,

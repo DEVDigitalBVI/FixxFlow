@@ -126,9 +126,8 @@ export async function loadTicketQueue(viewer: Viewer, filters: TicketQueueFilter
         ]);
   if (teamResult.error) {
     reportServerError('ticket.references', teamResult.error);
-    throw new Error('Team names could not load. Please try again.');
   }
-  const teams = teamResult.data;
+  const teams = teamResult.data ?? [];
   const tagOptions = popularTags(((await tagUsage).data ?? []).map((row) => row.tag));
   const views = await savedViews;
   return {
@@ -141,6 +140,7 @@ export async function loadTicketQueue(viewer: Viewer, filters: TicketQueueFilter
     profiles,
     teams,
     tag,
+    teamNamesError: Boolean(teamResult.error),
     tagOptions,
     savedViews: views.data ?? [],
     savedViewsError: Boolean(views.error),

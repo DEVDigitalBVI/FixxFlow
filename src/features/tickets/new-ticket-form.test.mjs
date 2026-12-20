@@ -74,13 +74,13 @@ test('creation shows file-by-file progress, continues after failures and opens t
     h.render();
     assert.equal(form().props.pendingMessage, 'Request created. Uploading file 2 of 2…');
     assert.equal(calls.length, 2);
-    releases[1].resolve('saved');
+    releases[1].resolve('unconfirmed');
     const target = await uploading;
     h.render();
     assert.equal(form().props.pendingMessage, 'Opening request…');
     assert.match(
       new URL(target, 'https://x').searchParams.get('success'),
-      /one.png could not be attached/,
+      /Check the attachment list before retrying these files: one\.png, two\.pdf/,
     );
     assert.equal(h.find((n) => n.props.value?.files).props.value.files.length, 2);
   } finally {

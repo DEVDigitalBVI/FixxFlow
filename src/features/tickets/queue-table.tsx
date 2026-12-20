@@ -147,7 +147,9 @@ export function QueueTable({
                         <span className="ticket-row-meta">
                           #{ticket.ticket_number} · <span className="sr-only">Requested by </span>
                           {names.get(ticket.requester_id) ?? 'Unknown requester'} ·{' '}
-                          {ticket.team_id ? (teamNames.get(ticket.team_id) ?? 'Team') : 'No team'}
+                          {ticket.team_id
+                            ? (teamNames.get(ticket.team_id) ?? 'Team unavailable')
+                            : 'No team'}
                         </span>
                       </Link>
                     </td>

@@ -3,7 +3,7 @@ import test from 'node:test';
 
 import { load } from '../../../tests/helpers/load-module.mjs';
 
-function queue(failure = null) {
+function queue(failure = null, failedTable = 'profiles') {
   const calls = [],
     logged = [];
   const rows = Array.from({ length: 51 }, (_, n) => ({
@@ -23,7 +23,7 @@ function queue(failure = null) {
               ? (resolve) =>
                   Promise.resolve({
                     data: table === 'tickets' ? rows : [],
-                    error: table === 'profiles' ? failure : null,
+                    error: table === failedTable ? failure : null,
                   }).then(resolve)
               : (...args) => {
                   calls.push([table, key, ...args]);
@@ -104,4 +104,13 @@ test('inventory queue keeps staff filters and employee support ownership distinc
     inventory.calls.some((c) => c[1] === 'eq' && c[2] === 'request_kind' && c[3] === 'inventory'),
   );
   assert.ok(!inventory.calls.some((c) => c[1] === 'eq' && c[2] === 'requester_id'));
+});
+
+test('team lookup errors preserve queue rows and expose a retry state', async () => {
+  const q = queue({ code: '08006' }, 'teams');
+  const result = await q.loadTicketQueue({ role: 'technician', organizationId: 'verified-org' }, {});
+  assert.equal(result.rows.length, 51);
+  assert.equal(result.teamNamesError, true);
+  assert.deepEqual(result.teams, []);
+  assert.equal(q.logged[0][0], 'ticket.references');
 });

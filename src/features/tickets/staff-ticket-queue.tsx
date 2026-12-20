@@ -5,6 +5,7 @@ import type { bulkUpdateTickets } from '@/app/app/tickets/actions';
 import { Alert } from '@/components/ui/alert';
 import { buttonVariants } from '@/components/ui/button';
 import { PageHeader } from '@/components/ui/page-header';
+import { RetryButton } from '@/components/ui/retry-button';
 import { ConversationRefresh } from '@/features/tickets/conversation-refresh';
 import { type TicketQueueFilters } from '@/features/tickets/data';
 import { ticketPriorities, ticketStatuses } from '@/features/tickets/presentation';
@@ -106,6 +107,11 @@ export function StaffTicketQueue(
     >
       <div className="page ticket-queue-page">
         {usage}
+        {props.teamNamesError && (
+          <Alert tone="error" className="page-alert" role="alert">
+            Team names could not load. <RetryButton label="Retry team names" />
+          </Alert>
+        )}
         <ConversationRefresh />
         <PageHeader
           title="Ticket queue"

@@ -22,14 +22,22 @@ export function createdTicketId(redirectTo: string) {
 }
 
 /** Appends a note about files that did not upload to the success message. */
-export function withUploadNote(redirectTo: string, failed: string[]) {
-  if (!failed.length) return redirectTo;
+export function withUploadNote(
+  redirectTo: string,
+  failed: string[],
+  uncertain: string[] = [],
+) {
+  if (!failed.length && !uncertain.length) return redirectTo;
   const url = new URL(redirectTo, 'https://fixxflow.invalid');
-  const note =
+  const failure =
     failed.length === 1
       ? `${failed[0]} could not be attached. Add it again below.`
       : `${failed.length} files could not be attached (${failed.join(', ')}). Add them again below.`;
-  url.searchParams.set('success', `${url.searchParams.get('success') ?? ''} ${note}`.trim());
+  const notes = [url.searchParams.get('success')];
+  if (failed.length) notes.push(failure);
+  if (uncertain.length)
+    notes.push(`Check the attachment list before retrying these files: ${uncertain.join(', ')}.`);
+  url.searchParams.set('success', notes.filter(Boolean).join(' '));
   return url.pathname + url.search;
 }
 
@@ -63,6 +71,7 @@ export function NewTicketForm({
             const ticketId = createdTicketId(redirectTo);
             if (!ticketId || !files.length) return;
             const failed: string[] = [];
+            const uncertain: string[] = [];
             for (const [index, file] of files.entries()) {
               setProgress(`Request created. Uploading file ${index + 1} of ${files.length}…`);
               const result = await uploadTicketAttachment({
@@ -70,11 +79,12 @@ export function NewTicketForm({
                 ticketId,
                 userId,
                 file,
-              }).catch(() => 'upload-failed' as const);
-              if (result !== 'saved') failed.push(file.name);
+              }).catch(() => 'unconfirmed' as const);
+              if (result === 'unconfirmed') uncertain.push(file.name);
+              else if (result !== 'saved') failed.push(file.name);
             }
             setProgress('Opening request…');
-            return withUploadNote(redirectTo, failed);
+            return withUploadNote(redirectTo, failed, uncertain);
           }}
         >
           {children}
