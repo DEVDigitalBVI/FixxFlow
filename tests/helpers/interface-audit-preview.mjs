@@ -243,8 +243,23 @@ const server = http.createServer((request, response) => {
     return;
   }
   if (url.pathname === '/app/tickets/choices') {
-    response.setHeader('Content-Type','application/json');response.setHeader('Cache-Control','private, no-store');
-    response.end(JSON.stringify({items:url.searchParams.get('kind')==='tags'?['network','vpn','office']: [{id:'fixture-reply',title:'Reconnect to the network',body:'Hi {{requester_name}}, please reconnect and tell us what happens.'}]}));return;
+    response.setHeader('Content-Type', 'application/json');
+    response.setHeader('Cache-Control', 'private, no-store');
+    response.end(
+      JSON.stringify({
+        items:
+          url.searchParams.get('kind') === 'tags'
+            ? ['network', 'vpn', 'office']
+            : [
+                {
+                  id: 'fixture-reply',
+                  title: 'Reconnect to the network',
+                  body: 'Hi {{requester_name}}, please reconnect and tell us what happens.',
+                },
+              ],
+      }),
+    );
+    return;
   }
   if (url.pathname === '/app/search') {
     response.setHeader('Content-Type', 'application/json');
@@ -282,7 +297,10 @@ const server = http.createServer((request, response) => {
       (url.searchParams.get('theme') === 'dark' ? 'dark' : 'light') +
       '"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>FixxFlow interface fixture</title><script>' +
       themeScript +
-      (url.searchParams.has('theme') ? ';document.documentElement.dataset.themePreference=document.documentElement.dataset.theme=' + JSON.stringify(url.searchParams.get('theme') === 'dark' ? 'dark' : 'light') : '') +
+      (url.searchParams.has('theme')
+        ? ';document.documentElement.dataset.themePreference=document.documentElement.dataset.theme=' +
+          JSON.stringify(url.searchParams.get('theme') === 'dark' ? 'dark' : 'light')
+        : '') +
       '</script><style>@font-face{font-family:Inter;src:url(/brand/fixxflow/fonts/InterVariable.woff2) format(woff2);font-weight:100 900}:root{--font-inter:Inter}</style><link rel="stylesheet" href="/style.css"></head><body><div id="root"></div><script>window.fixtureQueue=' +
       JSON.stringify(queueHtml).replaceAll('<', '\\u003c') +
       ';</script><script src="/bundle.js"></script></body></html>',

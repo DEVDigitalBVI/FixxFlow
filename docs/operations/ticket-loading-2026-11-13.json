@@ -16,13 +16,7 @@
         "ticket_watchers",
         "ticket_resolution_ratings"
       ],
-      "profileIds": [
-        "watcher",
-        "requester",
-        "owner",
-        "author",
-        "actor"
-      ],
+      "profileIds": ["watcher", "requester", "owner", "author", "actor"],
       "attachmentSigningCalls": 1
     },
     "fullPageShell": {
@@ -39,43 +33,19 @@
         "ticket_watchers",
         "ticket_resolution_ratings"
       ],
-      "profileIds": [
-        "watcher",
-        "requester",
-        "owner",
-        "author",
-        "actor"
-      ],
+      "profileIds": ["watcher", "requester", "owner", "author", "actor"],
       "attachmentSigningCalls": 1
     }
   },
   "after": {
     "drawer": {
-      "tables": [
-        "tickets",
-        "ticket_messages",
-        "ticket_tags",
-        "ticket_links"
-      ],
-      "profileIds": [
-        "requester",
-        "owner",
-        "author"
-      ],
+      "tables": ["tickets", "ticket_messages", "ticket_tags", "ticket_links"],
+      "profileIds": ["requester", "owner", "author"],
       "attachmentSigningCalls": 0
     },
     "fullPageShell": {
-      "tables": [
-        "tickets",
-        "ticket_messages",
-        "ticket_tags",
-        "ticket_links"
-      ],
-      "profileIds": [
-        "requester",
-        "owner",
-        "author"
-      ],
+      "tables": ["tickets", "ticket_messages", "ticket_tags", "ticket_links"],
+      "profileIds": ["requester", "owner", "author"],
       "attachmentSigningCalls": 0
     }
   },
@@ -91,15 +61,8 @@
     "status": "pending",
     "reason": "Current changes are not deployed. The Vercel integration is available but not installed/connected; authenticated current-release telemetry has not been collected. No before/after TTFB/LCP/server-duration improvement is claimed.",
     "historicalBaseline": "docs/operations/page-loading-baseline-2026-11-04.json",
-    "routes": [
-      "/app/tickets",
-      "/app/tickets/[ticketId]"
-    ],
-    "requiredMetrics": [
-      "p75 TTFB",
-      "p75 LCP",
-      "p95 successful GET server duration"
-    ],
+    "routes": ["/app/tickets", "/app/tickets/[ticketId]"],
+    "requiredMetrics": ["p75 TTFB", "p75 LCP", "p95 successful GET server duration"],
     "comparisonRequirements": [
       "Capture the current deployed release as the new before baseline.",
       "After an authorized deployment, use equivalent traffic windows, routes, environment and device classes.",

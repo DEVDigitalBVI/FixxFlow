@@ -1069,6 +1069,9 @@ test('Stage 4 execution authority and trusted ticket commands on clean migration
         await owner(db);
         const examples = [
           'İSTANBUL',
+          '\uA7DD\uA7E2\uAB6C\uAB6D',
+          'AΣ\uA7DD',
+          '\uAB6DΣ',
           'ΟΣ',
           'ΟΣΟΣ',
           'ΟΣ\u0301',
@@ -1102,12 +1105,17 @@ test('Stage 4 execution authority and trusted ticket commands on clean migration
         const characters = [...changed];
         for (let start = 0; start < characters.length; start += 100)
           examples.push(characters.slice(start, start + 100).join(''));
-        for (const input of examples)
-          assert.equal(
-            (await db.query('select private.automation_lower($1) value', [input])).rows[0].value,
-            input.toLowerCase(),
-            input,
-          );
+        for (const input of examples) {
+          const actual = (await db.query('select private.automation_lower($1) value', [input]))
+            .rows[0].value;
+          const expected = input.toLowerCase();
+          if (actual !== expected) {
+            t.diagnostic(`Mismatch for input: ${JSON.stringify(input)}`);
+            t.diagnostic(`Actual:   ${JSON.stringify(actual)}`);
+            t.diagnostic(`Expected: ${JSON.stringify(expected)}`);
+            assert.equal(actual, expected);
+          }
+        }
       },
     );
     await t.test(

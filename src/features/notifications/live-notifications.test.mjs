@@ -55,7 +55,11 @@ test('notification badges refresh on live changes and reconnect with recipient-s
       'next/navigation': { usePathname: () => '/app/chat' },
     },
   );
-  window.setTimeout = setTimeout;
+  // Run the initial refresh before measuring the separate realtime burst.
+  window.setTimeout = (callback) => {
+    callback();
+    return 0;
+  };
   window.clearTimeout = clearTimeout;
   window.setInterval = setInterval;
   window.clearInterval = clearInterval;
@@ -76,8 +80,11 @@ test('notification badges refresh on live changes and reconnect with recipient-s
       filter: 'recipient_id=eq.viewer',
     });
     count = 0;
-    event.callback();
+    const queries = () => requests.filter(([method]) => method === 'from').length;
+    const before = queries();
+    for (let i = 0; i < 10; i++) event.callback();
     await tick();
+    assert.equal(queries() - before, 1, 'a synchronous burst needs only one unread count');
     h.render();
     assert.equal(
       h.find((n) => n.props.href === '/app/notifications').props['aria-label'],

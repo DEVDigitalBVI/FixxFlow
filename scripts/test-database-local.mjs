@@ -1,5 +1,5 @@
 import { execFileSync } from 'node:child_process';
-import { randomUUID } from 'node:crypto';
+import { randomBytes } from 'node:crypto';
 import { cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { delimiter, join, resolve } from 'node:path';
@@ -15,7 +15,8 @@ execFileSync('docker', ['info', '--format', '{{.ServerVersion}}'], { env, stdio:
 
 const cwd = mkdtempSync(join(tmpdir(), 'fixxflow-db-'));
 const options = { cwd, env, stdio: 'inherit' };
-const project = 'fixxflow-test-' + randomUUID();
+// Keep the ID short so Supabase does not truncate the Docker container name.
+const project = 'fixxflow-test-' + randomBytes(10).toString('hex');
 try {
   const target = join(cwd, 'supabase');
   cpSync('supabase', target, {

@@ -28,6 +28,8 @@ export function NotificationLink({
     const version = ++requestVersion.current.value;
     try {
       const supabase = await loadBrowserClient();
+      // A later event or navigation may have superseded this refresh during client loading.
+      if (version !== requestVersion.current.value) return;
       const { count, error } = await supabase
         .from('notifications')
         .select('id', { count: 'exact', head: true })
