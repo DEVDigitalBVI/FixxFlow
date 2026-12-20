@@ -22,19 +22,15 @@ export function createdTicketId(redirectTo: string) {
 }
 
 /** Appends a note about files that did not upload to the success message. */
-export function withUploadNote(
-  redirectTo: string,
-  failed: string[],
-  uncertain: string[] = [],
-) {
+export function withUploadNote(redirectTo: string, failed: string[], uncertain: string[] = []) {
   if (!failed.length && !uncertain.length) return redirectTo;
   const url = new URL(redirectTo, 'https://fixxflow.invalid');
-  const failure =
-    failed.length === 1
-      ? `${failed[0]} could not be attached. Add it again below.`
-      : `${failed.length} files could not be attached (${failed.join(', ')}). Add them again below.`;
   const notes = [url.searchParams.get('success')];
-  if (failed.length) notes.push(failure);
+  if (failed.length === 1) notes.push(`${failed[0]} could not be attached. Add it again below.`);
+  if (failed.length > 1)
+    notes.push(
+      `${failed.length} files could not be attached (${failed.join(', ')}). Add them again below.`,
+    );
   if (uncertain.length)
     notes.push(`Check the attachment list before retrying these files: ${uncertain.join(', ')}.`);
   url.searchParams.set('success', notes.filter(Boolean).join(' '));
