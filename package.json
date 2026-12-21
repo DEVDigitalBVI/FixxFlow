@@ -42,7 +42,7 @@
     "radix-ui": "1.8.1",
     "react": "19.3.1",
     "react-dom": "19.3.1",
-    "react-email": "6.11.6",
+    "react-email": "6.11.21",
     "tailwind-merge": "3.7.0",
     "xlsx": "https://cdn.sheetjs.com/xlsx-0.20.3/xlsx-0.20.3.tgz"
   },
@@ -54,7 +54,7 @@
     "@types/node": "26.6.6",
     "@types/react": "19.3.0",
     "@types/react-dom": "19.3.0",
-    "eslint": "10.14.0",
+    "eslint": "10.17.0",
     "eslint-config-next": "16.4.5",
     "prettier": "3.9.10",
     "supabase": "2.122.0",
