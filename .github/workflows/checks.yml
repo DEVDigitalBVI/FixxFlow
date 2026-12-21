@@ -22,7 +22,8 @@ jobs:
           persist-credentials: false
       - uses: actions/setup-node@v7
         with:
-          node-version: '26'
+          # Match the Unicode 18 mappings in private.automation_lower.
+          node-version-file: '.nvmrc'
           cache: npm
       - run: npm ci
       - run: npm audit --omit=dev --audit-level=high
