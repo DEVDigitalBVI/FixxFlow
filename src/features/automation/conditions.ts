@@ -1,5 +1,6 @@
 import type { EntitySnapshot, JsonValue } from '@/lib/events/model';
 
+import { automationLower } from './automation-lower';
 import type { AutomationCondition, ConditionResult, ValidationIssue } from './model';
 import type { AutomationRegistry, FieldRegistration } from './registries';
 import { automationLimits, validateCondition, validateSnapshotField } from './validation';
@@ -27,7 +28,7 @@ function compare(
   if (actual === null) return false;
   const normalize = (value: JsonValue | undefined) =>
     typeof value === 'string' && (field.value.kind === 'string' || field.value.kind === 'reference')
-      ? value.toLowerCase()
+      ? automationLower(value)
       : value;
   switch (condition.operator) {
     case 'equals':
@@ -46,7 +47,7 @@ function compare(
     case 'not_contains': {
       const contains =
         typeof actual === 'string'
-          ? actual.toLowerCase().includes((expected as string).toLowerCase())
+          ? automationLower(actual).includes(automationLower(expected as string))
           : (actual as readonly string[]).includes(expected as string);
       return condition.operator === 'contains' ? contains : !contains;
     }

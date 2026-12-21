@@ -12,6 +12,16 @@ import {
 } from '../../../tests/fixtures/automation.mjs';
 
 const cases = [
+  [
+    'Unicode 18 text',
+    'title',
+    '\u0277\u027c\uab4b\uab4c',
+    '\ua7dd\ua7e2\uab6c\uab6d',
+    true,
+    'contains',
+  ],
+  ['Unicode 18 sigma context', 'title', 'aσ\u{1df41}', 'AΣ\u{1df40}', true, 'contains'],
+  ['Unicode 18 final sigma', 'title', '\u{1df41}ς', '\u{1df40}Σ', true, 'contains'],
   ['equals', 'priority', 'critical', 'critical', true],
   ['equals false', 'priority', 'critical', 'high', false, 'equals'],
   ['not_equals', 'status', 'closed', 'open', true],

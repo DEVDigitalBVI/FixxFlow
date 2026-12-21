@@ -1094,8 +1094,8 @@ test('Stage 4 execution authority and trusted ticket commands on clean migration
           const character = String.fromCodePoint(point);
           if (character !== character.toLowerCase()) changed += character;
         }
-        // Include stored mappings too: a runtime with an older Unicode version
-        // must fail this gate rather than silently accept different comparisons.
+        // Compare the real application matcher with every stored mapping, even on older ICU.
+        const { automationLower } = load('src/features/automation/automation-lower.ts');
         const sql = (
           await db.query(
             "select pg_get_functiondef('private.automation_lower(text)'::regprocedure) source",
@@ -1108,7 +1108,8 @@ test('Stage 4 execution authority and trusted ticket commands on clean migration
         for (const input of examples) {
           const actual = (await db.query('select private.automation_lower($1) value', [input]))
             .rows[0].value;
-          const expected = input.toLowerCase();
+          const expected = automationLower(input);
+          if (process.versions.unicode === '18.0') assert.equal(expected, input.toLowerCase());
           if (actual !== expected) {
             t.diagnostic(`Mismatch for input: ${JSON.stringify(input)}`);
             t.diagnostic(`Actual:   ${JSON.stringify(actual)}`);
